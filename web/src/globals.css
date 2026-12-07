@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tokens de diseño estilo shadcn/ui. CyberGuard usa siempre el tema oscuro (consola SOC). */
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.15 0.03 285);
+  --foreground: oklch(0.97 0.01 285);
+  --card: oklch(0.19 0.035 285 / 0.72);
+  --card-foreground: oklch(0.97 0.01 285);
+  --popover: oklch(0.2 0.04 285);
+  --popover-foreground: oklch(0.97 0.01 285);
+  --primary: oklch(0.68 0.19 293);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.27 0.04 285 / 0.8);
+  --secondary-foreground: oklch(0.95 0.01 285);
+  --muted: oklch(0.26 0.035 285 / 0.75);
+  --muted-foreground: oklch(0.72 0.03 285);
+  --accent: oklch(0.3 0.06 290 / 0.7);
+  --accent-foreground: oklch(0.98 0.01 285);
+  --destructive: oklch(0.65 0.22 25);
+  --border: oklch(0.42 0.06 290 / 0.35);
+  --input: oklch(0.36 0.05 290 / 0.6);
+  --ring: oklch(0.68 0.19 293);
+
+  /* Escala de las gráficas: una ranura fija por severidad (nunca por posición) */
+  --chart-1: oklch(0.66 0.22 25);   /* CRÍTICA  - rojo */
+  --chart-2: oklch(0.78 0.16 75);   /* ALTA     - ámbar */
+  --chart-3: oklch(0.68 0.16 250);  /* MEDIA    - azul */
+  --chart-4: oklch(0.74 0.17 150);  /* BAJA     - verde */
+  --chart-5: oklch(0.7 0.18 300);   /* acento   - violeta */
+
+  --sidebar: oklch(0.13 0.03 285 / 0.8);
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+  ::selection {
+    background: oklch(0.68 0.19 293 / 0.35);
+  }
+  /* Barras de desplazamiento discretas */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.45 0.06 290 / 0.6) transparent;
+  }
+}
+
+/* Contenido Markdown generado por el asistente y los reportes */
+.md {
+  @apply text-[13.5px] leading-relaxed text-foreground;
+}
+.md p { @apply mb-2; }
+.md h1 { @apply mb-2 mt-3 text-lg font-semibold; }
+.md h2 { @apply mb-2 mt-3 text-base font-semibold; }
+.md h3 { @apply mb-1.5 mt-3 text-[14.5px] font-semibold; }
+.md h4 { @apply mb-1 mt-2 text-[13.5px] font-semibold; }
+.md ul { @apply mb-2 list-disc pl-5; }
+.md li { @apply mb-0.5; }
+.md strong { @apply font-semibold text-white; }
+.md code { @apply rounded bg-black/40 px-1.5 py-0.5 font-mono text-[12px] text-violet-200; }
+.md hr { @apply my-3 border-t border-border; }
+.md .md-table-wrap { @apply my-2 overflow-x-auto rounded-lg ring-1 ring-border; }
+.md table { @apply w-full border-collapse text-[12.5px]; }
+.md th { @apply bg-white/5 px-3 py-2 text-left font-semibold; }
+.md td { @apply border-t border-border px-3 py-1.5 align-top; }
+
+/* Animación de entrada de las vistas */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up { animation: none; }
+}

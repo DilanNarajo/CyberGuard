@@ -1,0 +1,8 @@
+node_modules/
+.env
+data/cyberguard.db
+data/cyberguard.db-journal
+data/reports/*.md
+!data/reports/.gitkeep
+web/dist/
+*.log.tmp

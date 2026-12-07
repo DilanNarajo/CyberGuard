@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "cyberguard-soc": {
+      "command": "node",
+      "args": [
+        "C:/RUTA/AL/PROYECTO/cyberguard-mcp/mcp-server/server.js"
+      ]
+    }
+  }
+}

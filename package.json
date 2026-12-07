@@ -1,0 +1,38 @@
+{
+  "name": "cyberguard-mcp",
+  "version": "1.0.0",
+  "description": "CyberGuard SOC — Asistente inteligente de ciberseguridad defensiva con Model Context Protocol (MCP) | Reto 8 UNIAJC",
+  "type": "module",
+  "scripts": {
+    "seed": "node data/seed.js",
+    "mcp": "node mcp-server/server.js",
+    "build": "vite build web",
+    "start": "node backend/index.js",
+    "dev": "node --watch backend/index.js",
+    "dev:web": "vite web",
+    "postinstall": "vite build web",
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.88.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.15.4",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
+}
