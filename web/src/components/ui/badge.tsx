@@ -16,10 +16,17 @@ const sevStyles: Record<string, string> = {
 
 const statusStyles: Record<string, string> = {
   ABIERTO: "bg-red-500/10 text-red-200 ring-red-500/30",
+  ABIERTA: "bg-red-500/15 text-red-200 ring-red-500/40",
+  EN_ANALISIS: "bg-amber-500/10 text-amber-200 ring-amber-500/30",
   EN_INVESTIGACION: "bg-amber-500/10 text-amber-200 ring-amber-500/30",
+  AGRUPADA: "bg-violet-500/15 text-violet-200 ring-violet-500/35",
   CONTENIDO: "bg-violet-500/15 text-violet-200 ring-violet-500/35",
+  ATENDIDA: "bg-emerald-500/10 text-emerald-200 ring-emerald-500/30",
+  CERRADO: "bg-emerald-500/10 text-emerald-200 ring-emerald-500/30",
   RESUELTO: "bg-emerald-500/10 text-emerald-200 ring-emerald-500/30",
   FALSO_POSITIVO: "bg-zinc-500/15 text-zinc-300 ring-zinc-500/30",
+  exitoso: "bg-emerald-500/10 text-emerald-200 ring-emerald-500/30",
+  fallido: "bg-red-500/10 text-red-200 ring-red-500/30",
   OK: "bg-emerald-500/10 text-emerald-200 ring-emerald-500/30",
   ERROR: "bg-red-500/10 text-red-200 ring-red-500/30"
 };
@@ -46,6 +53,5 @@ export function StatusBadge({ value, className }: { value: string; className?: s
   );
 }
 
-/** Ranura de color de gráficas por severidad (ver --chart-N en globals.css). */
 export const SEVERITY_SLOT: Record<string, 1 | 2 | 3 | 4 | 5> = { CRITICA: 1, ALTA: 2, MEDIA: 3, BAJA: 4 };
 export const SEVERITY_LABEL: Record<string, string> = { CRITICA: "Crítica", ALTA: "Alta", MEDIA: "Media", BAJA: "Baja" };

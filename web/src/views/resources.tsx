@@ -1,5 +1,5 @@
 import * as React from "react";
-import { BookOpen, Download, FilePlus2, FileText, FolderOpen } from "lucide-react";
+import { BookOpen, Download, FilePlus2, FileText, FolderOpen, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -57,9 +57,14 @@ export default function Resources() {
   const groups = React.useMemo(() => {
     const list = resources ?? [];
     return [
+      { title: "Reglas de detección", icon: <ShieldCheck />, items: list.filter((r) => r.uri === "cyber://reglas") },
       { title: "Playbooks defensivos", icon: <BookOpen />, items: list.filter((r) => r.uri.includes("/playbooks/")) },
-      { title: "Reportes generados", icon: <FileText />, items: list.filter((r) => r.uri.includes("/reports/")) },
-      { title: "Otros recursos", icon: <FolderOpen />, items: list.filter((r) => !r.uri.includes("/playbooks/") && !r.uri.includes("/reports/")) }
+      { title: "Reportes generados", icon: <FileText />, items: list.filter((r) => r.uri.includes("/reportes/")) },
+      {
+        title: "Otros recursos",
+        icon: <FolderOpen />,
+        items: list.filter((r) => r.uri !== "cyber://reglas" && !r.uri.includes("/playbooks/") && !r.uri.includes("/reportes/"))
+      }
     ].filter((g) => g.items.length > 0);
   }, [resources]);
 
@@ -68,7 +73,7 @@ export default function Resources() {
       <Card className="content-start">
         <CardHeader
           icon={<FolderOpen />}
-          title="Biblioteca"
+          title="Biblioteca (solo lectura)"
           subtitle="resources/list"
           actions={
             <Button size="sm" onClick={() => setGenOpen(true)}>
@@ -113,8 +118,8 @@ export default function Resources() {
       <Card>
         <CardHeader
           icon={<FileText />}
-          title={doc ? doc.uri.split("/").pop()! : "Visor de documentos"}
-          subtitle={doc ? doc.uri : "Selecciona un playbook o reporte"}
+          title={doc ? doc.uri.split("/").pop() || doc.uri : "Visor de documentos"}
+          subtitle={doc ? doc.uri : "Selecciona cyber://reglas, un playbook o un reporte"}
           actions={
             doc && (
               <Button variant="outline" size="sm" onClick={download}>
@@ -133,7 +138,7 @@ export default function Resources() {
               <Markdown text={doc.text} className="max-h-[70vh] overflow-auto pr-2" />
             </div>
           ) : (
-            <EmptyState icon={<BookOpen />} text="Los playbooks y reportes se exponen como Resources MCP: el cliente los lee por su URI." />
+            <EmptyState icon={<BookOpen />} text="Las reglas, playbooks y reportes son Resources MCP de solo lectura." />
           )}
         </CardContent>
       </Card>
@@ -153,6 +158,8 @@ export default function Resources() {
 function GenerateDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (uri: string) => void }) {
   const { toast } = useApp();
   const [title, setTitle] = React.useState("Reporte ejecutivo de seguridad");
+  const [desde, setDesde] = React.useState("");
+  const [hasta, setHasta] = React.useState("");
   const [logs, setLogs] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
 
@@ -160,9 +167,12 @@ function GenerateDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
     e.preventDefault();
     setBusy(true);
     try {
+      const payload: Record<string, unknown> = { titulo: title, incluir_logs: logs };
+      if (desde) payload.desde = desde;
+      if (hasta) payload.hasta = hasta;
       const res = await api<{ message: string; resourceUri: string }>("/api/reports/generate", {
         method: "POST",
-        body: JSON.stringify({ titulo: title, incluir_logs: logs })
+        body: JSON.stringify(payload)
       });
       toast(res.message);
       onDone(res.resourceUri);
@@ -174,11 +184,21 @@ function GenerateDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="Generar reporte" description="La tool generar_reporte_seguridad crea un Markdown y lo publica como Resource.">
+    <Dialog open={open} onClose={onClose} title="Generar reporte" description="La tool reporte_seguridad crea un Markdown con recomendaciones por tipo de incidente.">
       <form onSubmit={submit} className="grid gap-3">
         <div>
           <Label>Título</Label>
           <Input required minLength={5} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Desde (opcional)</Label>
+            <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+          </div>
+          <div>
+            <Label>Hasta (opcional)</Label>
+            <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+          </div>
         </div>
         <label className="flex items-center gap-2 text-[13px]">
           <input type="checkbox" checked={logs} onChange={(e) => setLogs(e.target.checked)} className="size-4 accent-violet-500" />

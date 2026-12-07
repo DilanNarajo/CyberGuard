@@ -9,7 +9,7 @@ import { useApp } from "@/app-context";
 import { api, type IpIntel } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const CHIPS = ["203.0.113.45", "192.0.2.88", "185.220.101.45", "10.0.1.44", "8.8.8.8"];
+const CHIPS = ["203.0.113.45", "192.0.2.88", "192.0.2.77", "198.51.100.23", "198.51.100.55", "8.8.8.8"];
 
 function riskColor(score: number) {
   if (score >= 80) return { bar: "bg-red-500", text: "text-red-300" };
@@ -62,7 +62,7 @@ export default function IpIntelView() {
               lookup(ip);
             }}
           >
-            <Input value={ip} onChange={(e) => setIp(e.target.value)} placeholder="Ej. 185.220.101.45" className="font-mono" />
+            <Input value={ip} onChange={(e) => setIp(e.target.value)} placeholder="Ej. 203.0.113.45" className="font-mono" />
             <Button type="submit" disabled={busy}>
               <Radar />
               {busy ? "Consultando…" : "Consultar"}

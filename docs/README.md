@@ -2,10 +2,11 @@
 
 | Documento | Para qué sirve |
 |---|---|
-| [00-enunciado.md](00-enunciado.md) | Enunciado de la actividad y rúbrica de evaluación (Reto 8). |
-| [01-como-funciona.md](01-como-funciona.md) | Arquitectura, conceptos MCP (Tools, Resources, Prompts), flujo del asistente, seguridad y qué hace cada módulo. |
-| [02-guion-video.md](02-guion-video.md) | Guion escena por escena del video explicativo (unos 10 minutos) y consejos para grabar. |
-| [03-guia-exposicion.md](03-guia-exposicion.md) | Guía para la sustentación: reparto entre integrantes, preguntas probables y qué hacer si algo falla. |
-| [04-colaborar.md](04-colaborar.md) | Cómo clonar, instalar y trabajar en equipo con ramas y Pull Requests. |
+| [00-enunciado.md](00-enunciado.md) | Ficha oficial del Caso 8 (CyberGuard), criterios de aceptación y rúbrica de 100 puntos. |
+| [01-como-funciona.md](01-como-funciona.md) | Arquitectura `stdio` + `HTTP`, conceptos MCP, flujo del asistente, n8n y módulos web. |
+| [02-guion-video.md](02-guion-video.md) | Guion del video de 3 minutos exigido en la entrega final. |
+| [03-guia-exposicion.md](03-guia-exposicion.md) | Guía para la sustentación de 15 minutos, demo en vivo y preguntas frecuentes. |
+| [04-colaborar.md](04-colaborar.md) | Flujo de trabajo en equipo con ramas y Pull Requests. |
+| [05-prueba-seguridad.md](05-prueba-seguridad.md) | Prueba documentada de prompt injection, recursos de solo lectura y controles RFC 5737. |
 
-La instalación y la referencia técnica están en el [README principal](../README.md).
+También puedes consultar el [README principal](../README.md) y la guía de automatización en [`n8n/README.md`](../n8n/README.md).

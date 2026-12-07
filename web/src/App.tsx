@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   Activity,
+  BellRing,
   Bot,
   FileStack,
   Globe,
@@ -17,9 +18,10 @@ import ShaderBackground from "@/components/ui/shader-background";
 import { Button } from "@/components/ui/button";
 import { AiConfigDialog } from "@/components/ai-config-dialog";
 import { AppProvider, type ViewId } from "@/app-context";
-import { api, type Health, type Incident, type Trace } from "@/lib/api";
+import { api, type Alert, type Health, type Incident, type Trace } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import Dashboard from "@/views/dashboard";
+import AlertsView from "@/views/alerts";
 import Logs from "@/views/logs";
 import Incidents from "@/views/incidents";
 import IpIntel from "@/views/ip-intel";
@@ -32,7 +34,8 @@ const NAV: { group: string; items: { id: ViewId; label: string; icon: React.Elem
     group: "Monitoreo",
     items: [
       { id: "dashboard", label: "Resumen", icon: LayoutDashboard },
-      { id: "logs", label: "Logs", icon: ScrollText },
+      { id: "alerts", label: "Alertas", icon: BellRing },
+      { id: "logs", label: "Logs y eventos", icon: ScrollText },
       { id: "incidents", label: "Incidentes", icon: ShieldAlert },
       { id: "ip", label: "Consulta IP", icon: Globe }
     ]
@@ -40,7 +43,7 @@ const NAV: { group: string; items: { id: ViewId; label: string; icon: React.Elem
   {
     group: "Herramientas",
     items: [
-      { id: "resources", label: "Documentos", icon: FileStack },
+      { id: "resources", label: "Reglas y Playbooks", icon: FileStack },
       { id: "assistant", label: "Asistente IA", icon: Bot }
     ]
   },
@@ -48,13 +51,14 @@ const NAV: { group: string; items: { id: ViewId; label: string; icon: React.Elem
 ];
 
 const VIEW_META: Record<ViewId, [string, string]> = {
-  dashboard: ["Resumen de seguridad", "Estado general de eventos, alertas e incidentes"],
-  logs: ["Análisis de logs", "Lectura de archivos (Resources) y detección de patrones (Tools)"],
-  incidents: ["Incidentes", "Seguimiento y gestión del ciclo de vida de las alertas"],
-  ip: ["Consulta de IP", "Inteligencia local + OSINT autorizado (ip-api.com)"],
-  resources: ["Documentos", "Playbooks defensivos y reportes publicados como Resources MCP"],
-  assistant: ["Asistente IA", "Lenguaje natural → el modelo decide qué herramientas MCP ejecutar"],
-  inspector: ["Actividad MCP", "Herramientas registradas y cada llamada JSON-RPC cliente → servidor"]
+  dashboard: ["Resumen de seguridad", "Intentos fallidos por hora, alertas activas e IPs más activas"],
+  alerts: ["Alertas activas", "Ejecuta reglas de detección y agrupa alertas en incidentes"],
+  logs: ["Logs y búsqueda de eventos", "Importa archivos a SQLite, filtra por fecha/usuario y analiza patrones"],
+  incidents: ["Historial de incidentes", "Seguimiento por estado (abierto, en análisis, cerrado) y notas"],
+  ip: ["Consulta de IP", "Inteligencia local RFC 5737 + OSINT autorizado para IPs públicas"],
+  resources: ["Reglas, Playbooks y Reportes", "Recursos de solo lectura (cyber://reglas, playbooks y reportes)"],
+  assistant: ["Asistente IA", "Responde citando fuentes MCP y protege contra instrucciones escondidas"],
+  inspector: ["Actividad MCP", "Herramientas, recursos y trazas JSON-RPC en vivo"]
 };
 
 export default function App() {
@@ -63,7 +67,7 @@ export default function App() {
   const [healthError, setHealthError] = React.useState(false);
   const [posture, setPosture] = React.useState<string | null>(null);
   const [pendingIp, setPendingIp] = React.useState<string | null>(null);
-  const [counters, setCounters] = React.useState({ openIncidents: 0, traces: 0 });
+  const [counters, setCounters] = React.useState({ activeAlerts: 0, openIncidents: 0, traces: 0 });
   const [aiOpen, setAiOpen] = React.useState(false);
   const [navOpen, setNavOpen] = React.useState(false);
   const [refreshKey, setRefreshKey] = React.useState(0);
@@ -79,12 +83,14 @@ export default function App() {
 
   const refreshCounters = React.useCallback(async () => {
     try {
-      const [inc, tr, dash] = await Promise.all([
-        api<{ incidents: Incident[] }>("/api/incidents?estado=ABIERTO"),
+      const [al, inc, tr, dash] = await Promise.all([
+        api<{ alerts: Alert[] }>("/api/alerts"),
+        api<{ incidents: Incident[] }>("/api/incidents"),
         api<{ traces: Trace[] }>("/api/mcp/traces?limit=100"),
         api<{ summary: { posture: string } }>("/api/dashboard")
       ]);
-      setCounters({ openIncidents: inc.incidents.length, traces: tr.traces.length });
+      const openCount = inc.incidents.filter((i) => !["CERRADO", "RESUELTO", "FALSO_POSITIVO"].includes(i.status)).length;
+      setCounters({ activeAlerts: al.alerts.length, openIncidents: openCount, traces: tr.traces.length });
       setPosture(dash.summary.posture);
     } catch {
       /* el indicador de conexión ya muestra el error */
@@ -96,8 +102,6 @@ export default function App() {
     refreshCounters();
   }, [refreshHealth, refreshCounters]);
 
-  // Al navegar no se recargan los contadores: cada consulta es una llamada MCP y
-  // llenaría el registro de Actividad MCP con ruido. Las vistas los refrescan tras cambiar datos.
   const go = React.useCallback((v: ViewId) => {
     setView(v);
     setNavOpen(false);
@@ -130,7 +134,6 @@ export default function App() {
       <ShaderBackground dim={0.55} />
 
       <div className="flex min-h-screen">
-        {/* ── Menú lateral ── */}
         <aside
           className={cn(
             "fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-border bg-sidebar backdrop-blur-2xl transition-transform lg:translate-x-0",
@@ -152,13 +155,13 @@ export default function App() {
 
           <div className="mx-4 mb-4 rounded-[12px] bg-black/25 px-3.5 py-3 ring-1 ring-border">
             <div className="flex items-center gap-2 text-[12.5px] font-medium">
-              <span className={cn("relative flex size-2", healthError ? "" : "")}>
+              <span className="relative flex size-2">
                 {!healthError && health && (
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                 )}
                 <span className={cn("relative inline-flex size-2 rounded-full", healthError ? "bg-red-500" : health ? "bg-emerald-400" : "bg-zinc-500")} />
               </span>
-              {healthError ? "MCP desconectado" : health ? "Servidor MCP activo" : "Conectando…"}
+              {healthError ? "MCP desconectado" : health ? `MCP (${health.mcpTransport || "HTTP"})` : "Conectando…"}
             </div>
             {health && (
               <p className="mt-1 font-mono text-[11px] text-muted-foreground">
@@ -173,7 +176,14 @@ export default function App() {
                 <p className="mb-1.5 px-2 text-[10.5px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase">{g.group}</p>
                 {g.items.map((it) => {
                   const active = view === it.id;
-                  const count = it.id === "incidents" ? counters.openIncidents : it.id === "inspector" ? counters.traces : 0;
+                  const count =
+                    it.id === "alerts"
+                      ? counters.activeAlerts
+                      : it.id === "incidents"
+                        ? counters.openIncidents
+                        : it.id === "inspector"
+                          ? counters.traces
+                          : 0;
                   return (
                     <button
                       key={it.id}
@@ -191,7 +201,7 @@ export default function App() {
                         <span
                           className={cn(
                             "rounded-full px-1.5 py-px font-mono text-[10.5px]",
-                            it.id === "incidents" ? "bg-red-500/20 text-red-300" : "bg-white/10 text-muted-foreground"
+                            it.id === "alerts" || it.id === "incidents" ? "bg-red-500/20 text-red-300" : "bg-white/10 text-muted-foreground"
                           )}
                         >
                           {count}
@@ -205,13 +215,12 @@ export default function App() {
           </nav>
 
           <div className="border-t border-border px-5 py-4 text-[11px] text-muted-foreground">
-            <p>Entorno de laboratorio · datos simulados</p>
+            <p>Datos simulados RFC 5737</p>
             <p className="font-mono">v2.0 · modo defensivo</p>
           </div>
         </aside>
         {navOpen && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setNavOpen(false)} />}
 
-        {/* ── Contenido ── */}
         <div className="flex min-w-0 flex-1 flex-col lg:pl-[248px]">
           <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-border bg-background/40 px-4 py-3.5 backdrop-blur-2xl sm:px-7">
             <button className="text-muted-foreground lg:hidden" onClick={() => setNavOpen(true)} aria-label="Abrir menú">
@@ -252,6 +261,7 @@ export default function App() {
 
           <main key={`${view}-${refreshKey}`} className="animate-fade-up mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-7">
             {view === "dashboard" && <Dashboard />}
+            {view === "alerts" && <AlertsView />}
             {view === "logs" && <Logs />}
             {view === "incidents" && <Incidents />}
             {view === "ip" && <IpIntel />}

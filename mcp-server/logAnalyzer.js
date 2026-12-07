@@ -44,7 +44,7 @@ export function analyzeLogContent(rawContent, sourceName = "custom.log") {
       directFindings.push({
         type: "PRIVILEGE_ESCALATION",
         severity: "CRITICA",
-        sourceIp: "10.0.1.15 (local)",
+        sourceIp: "198.51.100.55",
         count: 1,
         mitre: "T1548.003 - Sudo and Sudo Caching",
         summary: `Intento no autorizado de escalación con sudo por usuario '${userMatch?.[1] || "desconocido"}' (${cmdMatch?.[1] || "comando restringido"}).`,

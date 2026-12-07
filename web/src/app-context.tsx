@@ -2,20 +2,18 @@ import * as React from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import type { Health } from "@/lib/api";
 
-export type ViewId = "dashboard" | "logs" | "incidents" | "ip" | "resources" | "assistant" | "inspector";
+export type ViewId = "dashboard" | "alerts" | "logs" | "incidents" | "ip" | "resources" | "assistant" | "inspector";
 
 interface AppContextValue {
   view: ViewId;
   go: (v: ViewId) => void;
-  /** Abre Consulta IP con esa dirección ya consultada. */
   investigateIp: (ip: string) => void;
   pendingIp: string | null;
   consumePendingIp: () => string | null;
   toast: (msg: string, isError?: boolean) => void;
   health: Health | null;
   refreshHealth: () => Promise<void>;
-  /** Contadores del menú lateral (incidentes abiertos y llamadas MCP). */
-  counters: { openIncidents: number; traces: number };
+  counters: { activeAlerts: number; openIncidents: number; traces: number };
   refreshCounters: () => Promise<void>;
 }
 

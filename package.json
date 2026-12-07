@@ -6,6 +6,7 @@
   "scripts": {
     "seed": "node data/seed.js",
     "mcp": "node mcp-server/server.js",
+    "mcp:http": "node mcp-server/server.js --http",
     "build": "vite build web",
     "start": "node backend/index.js",
     "dev": "node --watch backend/index.js",

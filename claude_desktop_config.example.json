@@ -3,7 +3,7 @@
     "cyberguard-soc": {
       "command": "node",
       "args": [
-        "C:/RUTA/AL/PROYECTO/cyberguard-mcp/mcp-server/server.js"
+        "C:/Users/User/.gemini/antigravity/scratch/CyberGuard/mcp-server/server.js"
       ]
     }
   }

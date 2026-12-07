@@ -1,0 +1,210 @@
+{
+  "name": "CyberGuard - Reglas cada 15 min y Alerta Alta",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "schedule-15m",
+      "name": "Cada 15 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3081/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"ejecutar_reglas\",\n    \"arguments\": {}\n  }\n}",
+        "options": {}
+      },
+      "id": "mcp-ejecutar-reglas",
+      "name": "MCP HTTP - ejecutar_reglas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3081/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"alertas_activas\",\n    \"arguments\": {\n      \"severidad\": \"ALTA\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "mcp-alertas-altas",
+      "name": "MCP HTTP - alertas_activas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const reglasResp = $('MCP HTTP - ejecutar_reglas').first().json;\nconst altasResp = $input.first().json;\n\nconst parseMcpText = (payload) => {\n  try {\n    const text = payload?.result?.content?.[0]?.text;\n    return text ? JSON.parse(text) : {};\n  } catch {\n    return {};\n  }\n};\n\nconst reglasData = parseMcpText(reglasResp);\nconst altasData = parseMcpText(altasResp);\n\nconst nuevasAltas = (reglasData.newAlerts || []).filter(\n  (a) => a.severity === 'ALTA' || a.severity === 'CRITICA'\n);\nconst activasAltas = altasData.alerts || [];\nconst lista = nuevasAltas.length > 0 ? nuevasAltas : activasAltas;\n\nconst hayAlertaAlta = nuevasAltas.length > 0 || activasAltas.length > 0;\nconst resumen = lista\n  .slice(0, 5)\n  .map((a) => `• [${a.code}] ${a.rule_name} (${a.severity}) - IP ${a.source_ip}: ${a.summary}`)\n  .join('\\n');\n\nreturn [\n  {\n    json: {\n      hayAlertaAlta,\n      nuevasCount: nuevasAltas.length,\n      activasCount: activasAltas.length,\n      mensaje:\n        `CyberGuard SOC — Alerta de Severidad Alta\\n` +\n        `Nuevas en este ciclo: ${nuevasAltas.length} | Activas altas: ${activasAltas.length}\\n\\n` +\n        (resumen || 'Sin detalles.')\n    }\n  }\n];"
+      },
+      "id": "filtrar-alertas",
+      "name": "Evaluar alertas altas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-alerta-alta",
+              "leftValue": "={{ $json.hayAlertaAlta }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-alerta-alta",
+      "name": "¿Hay alerta de severidad alta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1160, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || 'REEMPLAZAR_CHAT_ID' }}",
+        "text": "={{ $json.mensaje }}",
+        "additionalFields": {}
+      },
+      "id": "telegram-aviso",
+      "name": "Aviso Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1400, 220]
+    },
+    {
+      "parameters": {
+        "fromEmail": "soc-alertas@ejemplo.local",
+        "toEmail": "equipo-seguridad@ejemplo.local",
+        "subject": "CyberGuard SOC: Alerta de severidad ALTA detectada",
+        "text": "={{ $json.mensaje }}"
+      },
+      "id": "email-aviso",
+      "name": "Aviso Correo (alternativo)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1400, 390],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Cada 15 minutos": {
+      "main": [
+        [
+          {
+            "node": "MCP HTTP - ejecutar_reglas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP HTTP - ejecutar_reglas": {
+      "main": [
+        [
+          {
+            "node": "MCP HTTP - alertas_activas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP HTTP - alertas_activas": {
+      "main": [
+        [
+          {
+            "node": "Evaluar alertas altas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluar alertas altas": {
+      "main": [
+        [
+          {
+            "node": "¿Hay alerta de severidad alta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay alerta de severidad alta?": {
+      "main": [
+        [
+          {
+            "node": "Aviso Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aviso Correo (alternativo)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

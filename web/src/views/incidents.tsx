@@ -9,7 +9,7 @@ import { EmptyState, Loading, McpSource } from "@/components/common";
 import { useApp } from "@/app-context";
 import { api, type Incident } from "@/lib/api";
 
-const STATES = ["ABIERTO", "EN_INVESTIGACION", "CONTENIDO", "RESUELTO", "FALSO_POSITIVO"];
+const STATES = ["ABIERTO", "EN_ANALISIS", "CERRADO", "EN_INVESTIGACION", "CONTENIDO", "RESUELTO", "FALSO_POSITIVO"];
 const SEVERITIES = ["CRITICA", "ALTA", "MEDIA", "BAJA"];
 
 const SEV_BORDER: Record<string, string> = {
@@ -46,8 +46,8 @@ export default function Incidents() {
       <Card>
         <CardHeader
           icon={<ClipboardList />}
-          title="Registro de incidentes"
-          subtitle={items ? `${items.length} incidente(s) · actualizar estado = tool actualizar_estado_incidente` : "Cargando…"}
+          title="Historial de incidentes"
+          subtitle={items ? `${items.length} incidente(s) · actualizar = tool actualizar_incidente` : "Cargando…"}
           actions={
             <>
               <Select value={estado} onChange={(e) => setEstado(e.target.value)} className="w-auto">
@@ -124,7 +124,7 @@ function IncidentCard({ inc, onIp, onUpdated }: { inc: Incident; onIp: (ip: stri
     try {
       const res = await api<{ message: string }>(`/api/incidents/${encodeURIComponent(inc.code)}`, {
         method: "PATCH",
-        body: JSON.stringify({ nuevo_estado: status, notas_analista: note.trim() || undefined })
+        body: JSON.stringify({ estado: status, nota: note.trim() || undefined })
       });
       toast(res.message);
       setNote("");
@@ -145,6 +145,11 @@ function IncidentCard({ inc, onIp, onUpdated }: { inc: Incident; onIp: (ip: stri
           <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-[11px] ring-1 ring-border">{inc.code}</span>
           <SeverityBadge value={inc.severity} />
           <StatusBadge value={inc.status} />
+          {inc.alert_ids && inc.alert_ids.length > 0 && (
+            <span className="rounded-md bg-violet-500/15 px-2 py-0.5 font-mono text-[10.5px] text-violet-200 ring-1 ring-violet-400/30">
+              {inc.alert_ids.join(", ")}
+            </span>
+          )}
           <span className="ml-auto font-mono text-[10.5px] text-muted-foreground">{inc.created_at.slice(0, 16).replace("T", " ")}</span>
         </div>
         <h3 className="text-[14.5px] font-semibold leading-snug">{inc.title}</h3>
@@ -225,7 +230,7 @@ function NewIncidentDialog({ open, onClose, onCreated }: { open: boolean; onClos
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="Registrar incidente" description="Se guarda en SQLite mediante la tool MCP registrar_incidente y queda en auditoría.">
+    <Dialog open={open} onClose={onClose} title="Registrar incidente" description="Se guarda en SQLite mediante la tool MCP crear_incidente y queda en auditoría.">
       <form onSubmit={submit} className="grid gap-3">
         <div>
           <Label>Título</Label>

@@ -1,53 +1,45 @@
 # CyberGuard — Asistente de Ciberseguridad con MCP
 
-Proyecto desarrollado para la actividad práctica de **Model Context Protocol (MCP) — Reto 8**.  
-Plataforma de monitoreo defensivo sobre datos simulados que integra un servidor MCP propio, base de datos SQLite, análisis de logs, consulta de direcciones IP, asistente de IA e interfaz web.
+Proyecto desarrollado para la actividad práctica **Proyectos con MCP · Caso 8: CyberGuard (ciberseguridad)**.  
+Plataforma de monitoreo defensivo sobre datos simulados RFC 5737 con servidor MCP dual (`stdio` + `HTTP`), base de datos SQLite (eventos, alertas, incidentes, reputación IP y auditoría), reglas deterministas en ventana temporal, automatización en n8n, asistente de IA con defensa contra prompt injection e interfaz web en React.
 
 ## Documentación
 
-En la carpeta [`docs/`](docs/README.md): cómo funciona, guion del video, guía de exposición y cómo colaborar.
+En la carpeta [`docs/`](docs/README.md) encuentras: ficha del caso y rúbrica, explicación técnica, guion del video de 3 minutos, guía de exposición de 15 minutos, flujo n8n y prueba documentada de seguridad.
 
 ## Arquitectura
 
+Todas las piezas pasan por el servidor MCP; ninguna consulta la base de datos ni los archivos por su cuenta.
+
 ```
-Interfaz Web React (web/ → web/dist)
-        |
-        v  HTTP REST
-Backend Express (backend/index.js)
-        |
-        v
-Agente IA + Cliente MCP (backend/aiAgent.js + backend/mcpClient.js)
-        |
-        v  JSON-RPC 2.0 (stdio)
-Servidor MCP (mcp-server/server.js)
-        |
-        +--> SQLite (data/cyberguard.db)
-        +--> Logs (data/logs/*.log)
-        +--> Playbooks y Reportes (data/playbooks/*.md, data/reports/*.md)
-        +--> API ip-api.com (consulta pública de IPs enrutables)
+Claude Desktop ──────────(stdio / JSON-RPC)──────────┐
+                                                     ▼
+Portal Web React (:3080) ──► Backend Express ──(HTTP /mcp :3081)──► Servidor MCP (mcp-server/)
+Agente IA (Groq / Claude / Gemini) ──────────────────┤                  ├─ SQLite (data/cyberguard.db)
+Automatización n8n (cada 15 min) ────────────────────┘                  ├─ Logs y CSV (data/logs/)
+                                                                        ├─ Reglas y Playbooks (cyber://)
+                                                                        └─ ip-api.com (solo IPs públicas)
 ```
 
 ## Capacidades MCP
 
-### Tools (8)
-- `analizar_logs`: analiza archivos `.log` o texto ingresado para detectar fuerza bruta SSH, password spraying, escalación `sudo`, SQLi, Path Traversal, XSS, escáneres web y escaneos de puertos.
-- `consultar_eventos`: consulta la tabla `security_events` en SQLite con filtros parametrizados.
-- `detectar_patrones_sospechosos`: correlaciona eventos de SQLite con los archivos de log.
-- `consultar_ip`: valida IPv4, consulta actividad local y enriquece IPs públicas con `ip-api.com`.
-- `listar_incidentes`: consulta incidentes registrados por estado y severidad.
-- `registrar_incidente`: guarda un nuevo incidente validado y deja registro en `audit_log`.
-- `actualizar_estado_incidente`: actualiza estado (`ABIERTO`, `EN_INVESTIGACION`, `CONTENIDO`, `RESUELTO`, `FALSO_POSITIVO`) y notas.
-- `generar_reporte_seguridad`: crea un reporte en Markdown dentro de `data/reports/` accesible como recurso MCP.
+### Tools (10)
+- `importar_logs(ruta, tipo)`: normaliza archivos `.csv` o `.log` de `data/logs/` e inserta eventos en SQLite sin duplicados.
+- `buscar_eventos(ip, usuario, desde, hasta, resultado, ...)`: consulta eventos con filtros por IP, usuario, rango de fechas y resultado (`exitoso`/`fallido`).
+- `ejecutar_reglas(desde, hasta)`: evalúa las 4 reglas deterministas en ventana de tiempo (`fuerza_bruta`, `multiples_usuarios`, `fuera_de_horario`, `rutas_sensibles`) y persiste alertas sin duplicarlas.
+- `alertas_activas(severidad)`: lista las alertas en estado `ABIERTA` con sus eventos respaldo.
+- `crear_incidente(ids_alertas, resumen, ...)`: agrupa alertas existentes en un incidente (o registra uno nuevo manualmente).
+- `actualizar_incidente(id, estado, nota)`: actualiza el estado (`abierto`, `en análisis`, `cerrado` y equivalentes) y añade nota del analista.
+- `reporte_seguridad(desde, hasta, titulo, incluir_logs)`: genera un reporte Markdown en el periodo con al menos una recomendación defensiva por cada tipo de incidente/alerta.
+- `analizar_logs`, `consultar_ip`, `listar_incidentes`: análisis directo de logs, inteligencia IP local/OSINT y listado de incidentes.
 
-### Resources (4)
-- `cyberguard://soc/resumen`
-- `cyberguard://logs/{archivo}`
-- `cyberguard://playbooks/{archivo}`
-- `cyberguard://reportes/{archivo}`
+### Resources (6, solo lectura)
+- `cyber://reglas`: reglas de detección con umbral, ventana temporal, severidad y playbook.
+- `cyber://playbooks/{tipo}`: pasos defensivos por tipo (`fuerza-bruta`, `fuera-de-horario`, `rutas-sensibles`, `web-owasp`, `nist`).
+- `cyberguard://soc/resumen`, `cyberguard://logs/{archivo}`, `cyberguard://playbooks/{archivo}`, `cyberguard://reportes/{archivo}`.
 
-### Prompts (2)
-- `auditoria_soc_diaria`
-- `investigar_ip_sospechosa`
+### Prompts (4)
+- `explicar_alerta`, `informe_gerencial`, `auditoria_soc_diaria`, `investigar_ip_sospechosa`.
 
 ## Instalación y uso
 
@@ -60,49 +52,19 @@ npm test
 npm start
 ```
 
-Abrir en el navegador: `http://localhost:3080`
+- Interfaz web: `http://localhost:3080`
+- Servidor MCP HTTP (para portal, agente y n8n): `http://127.0.0.1:3081/mcp`
+- Servidor MCP HTTP independiente (opcional): `npm run mcp:http`
+- Servidor MCP `stdio` (para Claude Desktop / MCP Inspector): `npm run mcp`
 
-`npm install` compila automáticamente la interfaz (`postinstall` → `vite build web`). Si cambias algo en `web/`, vuelve a compilar con `npm run build`.
+## Automatización con n8n
 
-## Interfaz web (React)
+El flujo importable está en [`n8n/cyberguard-alertas-15min.json`](n8n/cyberguard-alertas-15min.json) con su guía en [`n8n/README.md`](n8n/README.md). Se ejecuta cada 15 minutos, llama por HTTP al servidor MCP (`ejecutar_reglas` y `alertas_activas`) y envía aviso inmediato por Telegram o correo cuando aparece una alerta de severidad alta.
 
-Carpeta `web/`: React 18 + TypeScript + Vite + Tailwind CSS 4, con estructura tipo shadcn/ui
-(`web/src/components/ui`, alias `@/`).
+## Proveedor de IA
 
-- `components/ui/shader-background.tsx`: fondo animado WebGL (respeta "reducir movimiento").
-- `components/ui/revenue-charts-kpi.tsx`: tarjetas KPI y gráficos (Recharts) del Resumen.
-- `views/`: los 7 módulos (Resumen, Logs, Incidentes, Consulta IP, Documentos, Asistente IA, Actividad MCP).
-- `lib/api.ts`: cliente de la API y tipos de los datos MCP.
-
-Desarrollo con recarga en caliente (dos terminales):
-
-```bash
-npm start          # backend + servidor MCP en :3080
-npm run dev:web    # interfaz en http://localhost:5173 (reenvía /api al :3080)
-```
-
-## Proveedor de IA (cualquier API)
-
-El asistente funciona con cualquier proveedor. Los que exponen la API *Chat Completions* compatible con OpenAI (Groq, OpenAI, Gemini, OpenRouter, DeepSeek, Mistral, Ollama, LM Studio o uno propio con `AI_PROVIDER=custom`) comparten un mismo adaptador genérico. Claude usa la API nativa de Anthropic.
-
-1. Copiar `.env.example` como `.env`.
-2. Elegir el proveedor y poner **solo** su llave. Ejemplo con Groq:
-   ```
-   AI_PROVIDER=groq
-   GROQ_API_KEY=gsk_...
-   ```
-3. `npm start`. La consola muestra el proveedor y el modelo activos.
-
-Desde la interfaz (botón **Modelo**) se puede cambiar el proveedor o el modelo en caliente, pero **no** las llaves ni las URL: por seguridad, esas solo se leen del `.env`. Así nadie puede redirigir la llave a un servidor ajeno.
-
-Con `AI_FALLBACK_LOCAL=false` el sistema muestra el error del proveedor en lugar de responder con el orquestador local por reglas. Es útil en la sustentación para demostrar que quien decide qué herramienta MCP usar es el modelo real.
-
-## Seguridad del backend
-
-- Escucha solo en `127.0.0.1`: la API no tiene login, así que no queda expuesta a la red.
-- Sin CORS abierto: otros sitios web no pueden llamar la API desde el navegador.
-- `POST /api/ai/config` acepta únicamente `provider` (de una lista cerrada) y `model` (validado con una expresión regular).
+Compatible con Groq (configurado por defecto en `.env`), OpenAI, Gemini, Claude, OpenRouter, DeepSeek, Mistral, Ollama y LM Studio. Las llaves se leen exclusivamente desde `.env` en el servidor y nunca se exponen en el frontend.
 
 ## Integración con Claude Desktop
 
-Copiar el bloque de `claude_desktop_config.example.json` en `%APPDATA%\Claude\claude_desktop_config.json`, reemplazar `C:/RUTA/AL/PROYECTO` por la ruta real y reiniciar Claude Desktop.
+Copia el bloque de `claude_desktop_config.example.json` en `%APPDATA%\Claude\claude_desktop_config.json` y reinicia Claude Desktop.

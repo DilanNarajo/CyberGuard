@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +12,8 @@ class CyberGuardMcpClient {
     this.client = null;
     this.transport = null;
     this.connected = false;
+    this.transportMode = (process.env.MCP_TRANSPORT || "http").toLowerCase() === "stdio" ? "STDIO" : "HTTP";
+    this.httpUrl = process.env.MCP_HTTP_URL || "http://127.0.0.1:3081/mcp";
     this.traces = [];
     this.traceSeq = 1;
   }
@@ -25,6 +28,7 @@ class CyberGuardMcpClient {
       args: args || {},
       durationMs,
       status,
+      transport: this.transportMode,
       preview: preview ? String(preview).slice(0, 260) : "",
       error: error || null
     };
@@ -33,24 +37,31 @@ class CyberGuardMcpClient {
     return entry;
   }
 
-  async connect() {
+  async connect(overrideUrl) {
     if (this.connected && this.client) return;
+    if (overrideUrl) this.httpUrl = overrideUrl;
 
-    this.transport = new StdioClientTransport({
-      command: process.execPath,
-      args: [SERVER_SCRIPT],
-      stderr: "pipe"
-    });
-
-    if (this.transport.stderr) {
-      this.transport.stderr.on("data", (chunk) => {
-        const line = chunk.toString().trim();
-        if (line) console.log(`[MCP-SERVER] ${line}`);
+    const mode = (process.env.MCP_TRANSPORT || "http").toLowerCase();
+    if (mode === "stdio") {
+      this.transportMode = "STDIO";
+      this.transport = new StdioClientTransport({
+        command: process.execPath,
+        args: [SERVER_SCRIPT],
+        stderr: "pipe"
       });
+      if (this.transport.stderr) {
+        this.transport.stderr.on("data", (chunk) => {
+          const line = chunk.toString().trim();
+          if (line) console.log(`[MCP-SERVER] ${line}`);
+        });
+      }
+    } else {
+      this.transportMode = "HTTP";
+      this.transport = new StreamableHTTPClientTransport(new URL(this.httpUrl));
     }
 
     this.client = new Client(
-      { name: "cyberguard-backend-client", version: "1.0.0" },
+      { name: "cyberguard-backend-client", version: "2.0.0" },
       { capabilities: {} }
     );
 

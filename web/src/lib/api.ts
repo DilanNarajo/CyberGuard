@@ -10,8 +10,6 @@ export async function api<T = any>(url: string, options: RequestInit = {}): Prom
   return data as T;
 }
 
-/* ── Tipos de los datos que devuelven las tools/resources MCP ── */
-
 export interface SecurityEvent {
   id: number;
   timestamp: string;
@@ -20,9 +18,41 @@ export interface SecurityEvent {
   event_type: string;
   severity: string;
   username: string | null;
+  service: string;
+  result: string;
   details: string;
   log_source: string;
   status: string;
+  untrusted_payload_warning?: boolean;
+}
+
+export interface Alert {
+  id: number;
+  code: string;
+  rule_id: string;
+  rule_name: string;
+  severity: string;
+  source_ip: string;
+  summary: string;
+  event_ids: number[];
+  event_count: number;
+  window_start: string;
+  window_end: string;
+  status: string;
+  incident_id: number | null;
+  created_at: string;
+  sampleEvents?: SecurityEvent[];
+}
+
+export interface RulesRunResult {
+  executedAt: string;
+  range: { desde: string | null; hasta: string | null };
+  rulesEvaluated: number;
+  eventsAnalyzed: number;
+  newAlertsCount: number;
+  existingAlertsCount: number;
+  newAlerts: Alert[];
+  alerts: Alert[];
 }
 
 export interface Incident {
@@ -39,6 +69,7 @@ export interface Incident {
   description: string;
   recommendation: string;
   analyst_notes: string | null;
+  alert_ids?: string[];
 }
 
 export interface SocSummary {
@@ -47,6 +78,7 @@ export interface SocSummary {
   kpis: {
     totalEvents: number;
     criticalAlerts: number;
+    activeAlerts: number;
     totalIncidents: number;
     openIncidents: number;
     suspiciousIps: number;
@@ -55,8 +87,10 @@ export interface SocSummary {
     reportsCount: number;
   };
   eventsBySeverity: { severity: string; count: number }[];
+  alertsBySeverity: { severity: string; count: number }[];
   eventsByType: { event_type: string; count: number }[];
   incidentsByStatus: { status: string; count: number }[];
+  failedByHour: { hour_key: string; hour: string; fallidos: number; exitosos: number }[];
   topSourceIps: { source_ip: string; events: number; high_risk_events: number }[];
   availableResources: { logs: string[]; playbooks: string[]; reports: string[] };
 }
@@ -83,15 +117,14 @@ export interface LogAnalysis {
   findings: Finding[];
 }
 
-export interface PatternResult {
-  executedAt: string;
-  umbralIntentos: number;
-  dbPatterns: {
-    repeatedOffenderIps: { source_ip: string; total_events: number; event_types: string; max_severity: string; last_seen: string }[];
-    criticalUnhandledEvents: SecurityEvent[];
-  };
-  logCorrelation: { filesScanned: string[]; totalFindings: number; findings: Finding[] };
-  defensiveRecommendations: string[];
+export interface ImportLogsResult {
+  file: string;
+  detectedType: string;
+  totalLines: number;
+  normalizedCount: number;
+  insertedCount: number;
+  duplicatesSkipped: number;
+  invalidLinesSkipped: number;
 }
 
 export interface IpIntel {
@@ -103,7 +136,7 @@ export interface IpIntel {
   externalOsint:
     | { provider: string; country?: string; region?: string; city?: string; isp?: string; org?: string; asn?: string; isProxyOrVpn?: boolean; isHostingProvider?: boolean; unavailable?: boolean; note?: string }
     | null;
-  localActivity: { eventsCount: number; incidentsCount: number; events: SecurityEvent[]; incidents: Incident[] };
+  localActivity: { eventsCount: number; alertsCount?: number; incidentsCount: number; events: SecurityEvent[]; alerts?: Alert[]; incidents: Incident[] };
   defensiveRecommendation: string;
 }
 
@@ -135,6 +168,7 @@ export interface Trace {
   args: Record<string, unknown>;
   durationMs: number;
   status: string;
+  transport?: string;
   preview: string;
   error: string | null;
 }
@@ -159,6 +193,8 @@ export interface AiStatus {
 export interface Health {
   status: string;
   mcpConnected: boolean;
+  mcpTransport?: string;
+  mcpEndpoint?: string;
   toolsCount: number;
   resourcesCount: number;
   resourceTemplatesCount: number;
